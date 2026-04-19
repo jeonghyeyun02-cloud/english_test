@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>영어 단어 암기 앱</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ══════════════ 메인 화면 ══════════════ -->
+<div id="screen-main" class="screen active">
+  <div class="card">
+    <div class="app-title">
+      <div class="app-title-row">
+        <h1>📚 영단어 암기</h1>
+        <button class="settings-btn" onclick="showScreen('screen-settings')" title="API 설정">⚙️</button>
+      </div>
+      <p>나만의 단어장으로 시험을 시작해보세요</p>
+    </div>
+
+    <div class="main-stats" id="main-stats">
+      <div class="stat-item">
+        <span class="stat-value" id="stat-word-count">0</span>
+        <span class="stat-label">총 단어수</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-value" id="stat-quiz-count">0</span>
+        <span class="stat-label">총 시험 횟수</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-value" id="stat-accuracy">-%</span>
+        <span class="stat-label">전체 정답률</span>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="startQuiz()">🎯 시험 시작</button>
+    <button class="btn btn-outline" onclick="showScreen('screen-words')">📝 단어 관리</button>
+    <button class="btn btn-outline" onclick="showScreen('screen-history')">📊 시험 기록 조회</button>
+  </div>
+</div>
+
+<!-- ══════════════ 시험 화면 ══════════════ -->
+<div id="screen-quiz" class="screen">
+  <div class="card">
+    <div class="section-header">
+      <button class="back-btn" onclick="confirmBack()" title="메인으로">←</button>
+      <h2>시험 진행 중</h2>
+    </div>
+
+    <div class="quiz-counter" id="quiz-counter">1 / 10</div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="quiz-progress" style="width:10%"></div>
+    </div>
+
+    <div class="word-card">
+      <div class="word-en" id="quiz-word">apple</div>
+      <div class="word-ko hidden" id="quiz-meaning">사과</div>
+    </div>
+
+    <button class="btn btn-outline" id="btn-reveal" onclick="revealMeaning()">👁 뜻 보기</button>
+
+    <div class="quiz-actions" id="quiz-answer-btns" style="display:none; margin-top:14px;">
+      <button class="btn btn-success" onclick="answerQuiz(true)">✅ 맞는 뜻이에요</button>
+      <button class="btn btn-danger"  onclick="answerQuiz(false)">❌ 틀린 뜻이에요</button>
+    </div>
+
+    <div id="quiz-feedback-area" style="display:none; margin-top:16px; text-align:center;">
+      <div id="quiz-feedback-msg" class="quiz-feedback-msg"></div>
+      <div class="quiz-correct-reveal">
+        정답: <strong id="quiz-correct-text"></strong>
+      </div>
+      <button class="btn btn-primary" style="margin-top:14px;" onclick="nextQuizCard()">다음 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ 결과 화면 ══════════════ -->
+<div id="screen-result" class="screen">
+  <div class="card">
+    <div class="section-header">
+      <h2>시험 결과</h2>
+    </div>
+    <div class="result-summary">
+      <div class="score" id="result-score">0<span> / 10</span></div>
+      <p id="result-msg">수고하셨습니다!</p>
+    </div>
+    <div style="overflow-x:auto; margin-bottom:22px;">
+      <table class="result-table" id="result-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>단어</th>
+            <th>뜻</th>
+            <th>결과</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <button class="btn btn-primary" onclick="startQuiz()">🔄 다시 시험</button>
+    <button class="btn btn-ghost"   onclick="showScreen('screen-main')">← 메인으로</button>
+  </div>
+</div>
+
+<!-- ══════════════ 단어 관리 ══════════════ -->
+<div id="screen-words" class="screen">
+  <div class="card">
+    <div class="section-header">
+      <button class="back-btn" onclick="showScreen('screen-main')" title="메인으로">←</button>
+      <h2>단어 관리</h2>
+    </div>
+
+    <div class="add-btn-row">
+      <button class="btn btn-primary add-half-btn" id="btn-toggle-add" onclick="toggleAddForm()">＋ 직접 추가</button>
+      <button class="btn btn-image add-half-btn" onclick="triggerImageUpload()">📷 이미지로 추가</button>
+    </div>
+    <input type="file" id="image-input" accept="image/*" style="display:none;" onchange="handleImageUpload(event)" />
+
+    <div class="word-add-form" id="word-add-form" style="display:none;">
+      <input type="text" id="input-en" placeholder="영단어 (예: apple)" />
+      <input type="text" id="input-ko" placeholder="뜻 (예: 사과)" />
+      <button class="add-btn" onclick="addWord()">추가</button>
+    </div>
+
+    <!-- 이미지 추출 결과 미리보기 -->
+    <div id="extract-panel" style="display:none;">
+      <div class="extract-header">
+        <span class="extract-title">📋 추출된 단어 목록</span>
+        <button class="extract-close" onclick="closeExtractPanel()">✕</button>
+      </div>
+      <p class="extract-desc">추가할 단어를 선택하세요</p>
+      <ul id="extract-list" class="extract-list"></ul>
+      <div class="extract-actions">
+        <button class="btn btn-outline" onclick="toggleAllExtract()">전체 선택/해제</button>
+        <button class="btn btn-primary" onclick="addExtractedWords()">선택 단어 추가</button>
+      </div>
+    </div>
+
+    <div class="sort-bar">
+      <span class="sort-label">정렬</span>
+      <button class="sort-btn active" id="sort-btn-reg"  onclick="setSort('reg')">등록순</button>
+      <button class="sort-btn"        id="sort-btn-acc"  onclick="setSort('acc')">정답률순</button>
+    </div>
+
+    <ul class="word-list" id="word-list"></ul>
+  </div>
+</div>
+
+<!-- ══════════════ 시험 기록 ══════════════ -->
+<div id="screen-history" class="screen">
+  <div class="card">
+    <div class="section-header">
+      <button class="back-btn" onclick="showScreen('screen-main')" title="메인으로">←</button>
+      <h2>시험 기록 조회</h2>
+    </div>
+    <ul class="history-list" id="history-list"></ul>
+  </div>
+</div>
+
+<!-- ══════════════ 설정 화면 ══════════════ -->
+<div id="screen-settings" class="screen">
+  <div class="card">
+    <div class="section-header">
+      <button class="back-btn" onclick="showScreen('screen-main')" title="메인으로">←</button>
+      <h2>⚙️ API 설정</h2>
+    </div>
+    <div class="settings-desc">
+      <p>이미지로 단어 추가 기능을 사용하려면<br><strong>OpenAI API 키</strong>가 필요합니다.</p>
+      <a class="settings-link" href="https://platform.openai.com/api-keys" target="_blank">🔗 API 키 발급 받기 (openai.com)</a>
+    </div>
+    <div class="settings-field">
+      <label class="settings-label">OpenAI API Key</label>
+      <div class="settings-input-row">
+        <input type="password" id="input-apikey" placeholder="sk-..." class="settings-input" />
+        <button class="toggle-pw-btn" onclick="toggleApiKeyVisibility()" title="보기/숨기기">👁</button>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveApiKey()">💾 저장</button>
+    <button class="btn btn-ghost" onclick="showScreen('screen-main')">← 취소</button>
+  </div>
+</div>
+
+<!-- 이미지 로딩 오버레이 -->
+<div id="loading-overlay" style="display:none;">
+  <div class="loading-box">
+    <div class="loading-spinner"></div>
+    <p>GPT-4o가 단어를 분석 중입니다…</p>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
